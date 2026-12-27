@@ -93,20 +93,25 @@ func GetIP(request *http.Request, options ...Options) net.IP {
 // arguments and then applies the IPv4 or IPv6 mask from the first [Options]
 // value when options is non-empty.
 //
-// If options is empty, the result of [GetIP] is returned without masking.
+// If options or the mask for the resolved address family is absent, the
+// result of [GetIP] is returned without masking.
 func GetIPWithMask(request *http.Request, options ...Options) net.IP {
 	if len(options) == 0 {
 		return GetIP(request)
 	}
 
 	ip := GetIP(request, options[0])
+	if ip == nil {
+		return nil
+	}
+
+	mask := options[0].IPv6Mask
 	if ip.To4() != nil {
-		return ip.Mask(options[0].IPv4Mask)
+		mask = options[0].IPv4Mask
+	}
+	if mask == nil {
+		return ip
 	}
 
-	if ip.To16() != nil {
-		return ip.Mask(options[0].IPv6Mask)
-	}
-
-	return ip
+	return ip.Mask(mask)
 }
